@@ -37,3 +37,16 @@ studymate-ai/data/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# 非程序文件（仅保留在本机，不随程序仓库上传）
+/docs/
+/GitHub上传配置/
+/GitHub安全上传配置.zip
+/Python服务交付说明.md
+/RAG改造说明.md
+/智学伴-分工与Python对接说明.md
+/智能学习助手-接口文档.md
+/企业课程*.doc
+/launcher/使用说明.md
+/studymate-ai/README.md
+/studymate-web/README.md
