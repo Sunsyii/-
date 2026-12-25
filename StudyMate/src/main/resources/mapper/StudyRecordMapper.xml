@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.just.studymate.mapper.StudyRecordMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into study_record (user_id, record_type, ref_id, title, brief, create_time)
+        values (#{userId}, #{recordType}, #{refId}, #{title}, #{brief}, #{createTime})
+    </insert>
+
+    <select id="selectPage" resultType="com.just.studymate.pojo.vo.StudyRecordVO">
+        select ref_id as refId, record_type as recordType, title, brief, create_time as createTime
+        from study_record
+        where user_id = #{userId}
+        <if test="recordType != null and recordType != ''">
+            and record_type = #{recordType}
+        </if>
+        order by create_time desc, id desc
+    </select>
+
+</mapper>

@@ -1,0 +1,17 @@
+# 智学伴 Python AI 服务依赖（FastAPI + 文档解析 + 模型 SDK + 本地向量检索）
+fastapi>=0.115
+uvicorn>=0.32
+python-multipart>=0.0.12
+pydantic>=2.7
+
+# 文档解析
+pypdf>=5.0
+python-docx>=1.1
+
+# 模型调用（OpenAI 兼容协议，DeepSeek 直接可用）
+openai>=1.40
+python-dotenv>=1.0
+
+# 向量检索（本地哈希 TF-IDF + BM25）
+numpy>=1.26
+jieba>=0.42

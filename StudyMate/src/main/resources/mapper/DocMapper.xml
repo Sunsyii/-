@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.just.studymate.mapper.DocMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into doc (user_id, is_shared, file_name, course, chapter, version, file_size, file_type, storage_path, status, create_time, update_time)
+        values (#{userId}, #{isShared}, #{fileName}, #{course}, #{chapter}, #{version}, #{fileSize}, #{fileType}, #{storagePath}, #{status}, #{createTime}, #{updateTime})
+    </insert>
+
+    <select id="getById" resultType="com.just.studymate.pojo.entity.Doc">
+        select * from doc where id = #{id}
+    </select>
+
+    <select id="selectPage" resultType="com.just.studymate.pojo.entity.Doc">
+        select * from doc
+        <where>
+            <choose>
+                <when test="scope == 'shared'">is_shared = 1</when>
+                <when test="scope == 'all'">(is_shared = 1 or (is_shared = 0 and user_id = #{userId}))</when>
+                <otherwise>is_shared = 0 and user_id = #{userId}</otherwise>
+            </choose>
+        </where>
+        order by is_shared desc, create_time desc
+    </select>
+
+    <update id="updateParseResult">
+        update doc
+        set status = #{status},
+            fail_reason = #{failReason},
+            summary = #{summary},
+            knowledge_points = #{knowledgePoints},
+            chunk_count = #{chunkCount},
+            update_time = now()
+        where id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        delete from doc where id = #{id}
+    </delete>
+
+    <update id="updateMetadata">
+        update doc
+        set course = #{course}, chapter = #{chapter}, version = #{version}, update_time = now()
+        where id = #{id}
+    </update>
+
+    <update id="resetForRetry">
+        update doc
+        set status = 'PARSING', fail_reason = null, summary = null, knowledge_points = null,
+            chunk_count = null, update_time = now()
+        where id = #{id}
+    </update>
+
+</mapper>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.just.studymate.mapper.DocFeedbackMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO doc_feedback
+            (doc_id, user_id, category, content, page_no, status, create_time, update_time)
+        VALUES
+            (#{docId}, #{userId}, #{category}, #{content}, #{pageNo}, #{status}, #{createTime}, #{updateTime})
+    </insert>
+
+    <select id="getById" resultType="com.just.studymate.pojo.entity.DocFeedback">
+        SELECT * FROM doc_feedback WHERE id = #{id}
+    </select>
+
+    <select id="listAll" resultType="com.just.studymate.pojo.vo.DocFeedbackVO">
+        SELECT
+            f.id,
+            f.doc_id,
+            d.file_name AS doc_name,
+            d.course,
+            d.chapter,
+            d.version,
+            f.user_id,
+            u.username,
+            u.nickname,
+            f.category,
+            f.content,
+            f.page_no,
+            f.status,
+            f.admin_note,
+            f.create_time,
+            f.update_time
+        FROM doc_feedback f
+        LEFT JOIN doc d ON d.id = f.doc_id
+        LEFT JOIN user u ON u.id = f.user_id
+        ORDER BY f.create_time DESC, f.id DESC
+        LIMIT 500
+    </select>
+
+    <update id="updateStatus">
+        UPDATE doc_feedback
+        SET status = #{status}, admin_note = #{adminNote}
+        WHERE id = #{id}
+    </update>
+</mapper>

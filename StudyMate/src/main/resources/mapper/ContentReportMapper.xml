@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.just.studymate.mapper.ContentReportMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO content_report
+            (reporter_id, target_type, target_id, target_post_id, target_user_id, target_title, target_excerpt,
+             reason, detail, status, create_time)
+        VALUES
+            (#{reporterId}, #{targetType}, #{targetId}, #{targetPostId}, #{targetUserId}, #{targetTitle}, #{targetExcerpt},
+             #{reason}, #{detail}, #{status}, #{createTime})
+    </insert>
+
+    <select id="getById" resultType="com.just.studymate.pojo.entity.ContentReport">
+        SELECT * FROM content_report WHERE id = #{id}
+    </select>
+
+    <select id="countPendingByReporter" resultType="int">
+        SELECT COUNT(*) FROM content_report
+        WHERE reporter_id = #{reporterId} AND target_type = #{targetType}
+          AND target_id = #{targetId} AND status = 'PENDING'
+    </select>
+
+    <select id="listReports" resultType="com.just.studymate.pojo.vo.ContentReportVO">
+        SELECT r.id,
+               r.reporter_id,
+               COALESCE(NULLIF(ru.nickname, ''), ru.username, '未知用户') AS reporter_name,
+               r.target_type,
+               r.target_id,
+               r.target_post_id,
+               r.target_user_id,
+               COALESCE(NULLIF(tu.nickname, ''), tu.username,
+                        CASE WHEN r.target_type = 'COMMENT' AND r.target_user_id IS NULL THEN 'AI 助教' ELSE '未知用户' END) AS target_author_name,
+               r.target_title,
+               r.target_excerpt,
+               r.reason,
+               r.detail,
+               r.status,
+               r.admin_note,
+               COALESCE(NULLIF(h.nickname, ''), h.username) AS handler_name,
+               r.create_time,
+               r.handle_time,
+               CASE WHEN r.target_type = 'POST'
+                    THEN EXISTS (SELECT 1 FROM community_post p WHERE p.id = r.target_id)
+                    ELSE EXISTS (SELECT 1 FROM community_comment c WHERE c.id = r.target_id)
+               END AS target_exists
+        FROM content_report r
+        LEFT JOIN user ru ON ru.id = r.reporter_id
+        LEFT JOIN user tu ON tu.id = r.target_user_id
+        LEFT JOIN user h ON h.id = r.handler_id
+        <where>
+            <if test="status != null and status != '' and status != 'ALL'">
+                r.status = #{status}
+            </if>
+        </where>
+        ORDER BY CASE WHEN r.status = 'PENDING' THEN 0 ELSE 1 END, r.create_time DESC, r.id DESC
+        LIMIT 500
+    </select>
+
+    <update id="markHandled">
+        UPDATE content_report
+        SET status = #{status}, admin_note = #{adminNote}, handler_id = #{handlerId}, handle_time = #{handleTime}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

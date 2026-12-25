@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.just.studymate.mapper.CommunityMapper">
+
+    <sql id="postColumns">
+        p.id AS post_id,
+        p.user_id,
+        COALESCE(NULLIF(u.nickname, ''), u.username, '未知用户') AS author_name,
+        u.avatar AS author_avatar,
+        p.post_type,
+        p.title,
+        p.content,
+        p.doc_id,
+        d.file_name AS doc_name,
+        d.file_type,
+        d.file_size,
+        d.chunk_count,
+        d.status AS doc_status,
+        p.like_count,
+        p.comment_count,
+        p.share_count,
+        p.download_count,
+        p.visibility,
+        EXISTS (SELECT 1 FROM community_post_like pl WHERE pl.post_id = p.id AND pl.user_id = #{userId}) AS liked,
+        EXISTS (SELECT 1 FROM community_comment ac WHERE ac.post_id = p.id AND ac.comment_type = 'ai') AS ai_answered,
+        p.create_time,
+        p.update_time
+    </sql>
+
+    <select id="selectPosts" resultType="com.just.studymate.pojo.vo.CommunityPostVO">
+        SELECT <include refid="postColumns"/>
+        FROM community_post p
+        LEFT JOIN user u ON u.id = p.user_id
+        LEFT JOIN doc d ON d.id = p.doc_id
+        <where>
+            <if test="postType != null and postType != '' and postType != 'all'">
+                p.post_type = #{postType}
+            </if>
+            <if test="!includePrivate">
+                AND (p.visibility = 'PUBLIC' OR p.user_id = #{userId})
+            </if>
+        </where>
+        ORDER BY p.create_time DESC, p.id DESC
+    </select>
+
+    <select id="selectPostById" resultType="com.just.studymate.pojo.vo.CommunityPostVO">
+        SELECT <include refid="postColumns"/>
+        FROM community_post p
+        LEFT JOIN user u ON u.id = p.user_id
+        LEFT JOIN doc d ON d.id = p.doc_id
+        WHERE p.id = #{postId}
+    </select>
+
+    <select id="selectComments" resultType="com.just.studymate.pojo.vo.CommunityCommentVO">
+        SELECT
+            c.id AS comment_id,
+            c.post_id,
+            c.user_id,
+            CASE WHEN c.comment_type = 'ai'
+                 THEN 'AI 助教'
+                 ELSE COALESCE(NULLIF(u.nickname, ''), u.username, '未知用户')
+            END AS author_name,
+            u.avatar AS author_avatar,
+            c.comment_type,
+            c.content,
+            c.ai_model,
+            c.like_count,
+            EXISTS (SELECT 1 FROM community_comment_like cl
+                    WHERE cl.comment_id = c.id AND cl.user_id = #{userId}) AS liked,
+            c.create_time
+        FROM community_comment c
+        LEFT JOIN user u ON u.id = c.user_id
+        WHERE c.post_id = #{postId}
+        ORDER BY CASE WHEN c.comment_type = 'ai' THEN 0 ELSE 1 END, c.create_time ASC, c.id ASC
+    </select>
+
+    <select id="getPostEntity" resultType="com.just.studymate.pojo.entity.CommunityPost">
+        SELECT * FROM community_post WHERE id = #{postId}
+    </select>
+
+    <select id="getCommentEntity" resultType="com.just.studymate.pojo.entity.CommunityComment">
+        SELECT * FROM community_comment WHERE id = #{commentId}
+    </select>
+
+    <insert id="insertPost" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO community_post
+            (user_id, post_type, title, content, doc_id, like_count, comment_count, share_count, download_count, create_time, update_time)
+        VALUES
+            (#{userId}, #{postType}, #{title}, #{content}, #{docId}, #{likeCount}, #{commentCount}, #{shareCount}, #{downloadCount}, #{createTime}, #{updateTime})
+    </insert>
+
+    <insert id="insertComment" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO community_comment
+            (post_id, user_id, comment_type, content, ai_model, like_count, create_time)
+        VALUES
+            (#{postId}, #{userId}, #{commentType}, #{content}, #{aiModel}, #{likeCount}, #{createTime})
+    </insert>
+
+    <delete id="deletePostById">
+        DELETE FROM community_post WHERE id = #{postId}
+    </delete>
+
+    <delete id="deleteCommentsByPost">
+        DELETE FROM community_comment WHERE post_id = #{postId}
+    </delete>
+
+    <delete id="deletePostLikesByPost">
+        DELETE FROM community_post_like WHERE post_id = #{postId}
+    </delete>
+
+    <delete id="deleteCommentLikesByPost">
+        DELETE FROM community_comment_like
+        WHERE comment_id IN (SELECT id FROM community_comment WHERE post_id = #{postId})
+    </delete>
+
+    <delete id="deleteCommentLikesByComment">
+        DELETE FROM community_comment_like WHERE comment_id = #{commentId}
+    </delete>
+
+    <delete id="deleteCommentById">
+        DELETE FROM community_comment WHERE id = #{commentId}
+    </delete>
+
+    <select id="countResourcePostByDoc" resultType="int">
+        SELECT COUNT(*) FROM community_post
+        WHERE user_id = #{userId} AND doc_id = #{docId} AND post_type = 'resource'
+    </select>
+
+    <select id="selectPostIdsByDoc" resultType="java.lang.Long">
+        SELECT id FROM community_post WHERE doc_id = #{docId} AND post_type = 'resource'
+    </select>
+
+    <select id="countAiComment" resultType="int">
+        SELECT COUNT(*) FROM community_comment WHERE post_id = #{postId} AND comment_type = 'ai'
+    </select>
+
+    <select id="existsPostLike" resultType="int">
+        SELECT COUNT(*) FROM community_post_like WHERE post_id = #{postId} AND user_id = #{userId}
+    </select>
+
+    <select id="existsCommentLike" resultType="int">
+        SELECT COUNT(*) FROM community_comment_like WHERE comment_id = #{commentId} AND user_id = #{userId}
+    </select>
+
+    <insert id="insertPostLike">
+        INSERT INTO community_post_like (post_id, user_id, create_time)
+        VALUES (#{postId}, #{userId}, NOW())
+    </insert>
+
+    <delete id="deletePostLike">
+        DELETE FROM community_post_like WHERE post_id = #{postId} AND user_id = #{userId}
+    </delete>
+
+    <insert id="insertCommentLike">
+        INSERT INTO community_comment_like (comment_id, user_id, create_time)
+        VALUES (#{commentId}, #{userId}, NOW())
+    </insert>
+
+    <delete id="deleteCommentLike">
+        DELETE FROM community_comment_like WHERE comment_id = #{commentId} AND user_id = #{userId}
+    </delete>
+
+    <update id="incrementPostLike">
+        UPDATE community_post SET like_count = like_count + 1 WHERE id = #{postId}
+    </update>
+
+    <update id="decrementPostLike">
+        UPDATE community_post SET like_count = GREATEST(like_count - 1, 0) WHERE id = #{postId}
+    </update>
+
+    <update id="incrementPostComment">
+        UPDATE community_post SET comment_count = comment_count + 1 WHERE id = #{postId}
+    </update>
+
+    <update id="decrementPostComment">
+        UPDATE community_post SET comment_count = GREATEST(comment_count - 1, 0) WHERE id = #{postId}
+    </update>
+
+    <update id="incrementPostShare">
+        UPDATE community_post SET share_count = share_count + 1 WHERE id = #{postId}
+    </update>
+
+    <update id="incrementPostDownload">
+        UPDATE community_post SET download_count = download_count + 1 WHERE id = #{postId}
+    </update>
+
+    <update id="updatePostVisibility">
+        UPDATE community_post SET visibility = #{visibility}, update_time = NOW() WHERE id = #{postId}
+    </update>
+
+    <update id="incrementCommentLike">
+        UPDATE community_comment SET like_count = like_count + 1 WHERE id = #{commentId}
+    </update>
+
+    <update id="decrementCommentLike">
+        UPDATE community_comment SET like_count = GREATEST(like_count - 1, 0) WHERE id = #{commentId}
+    </update>
+
+</mapper>

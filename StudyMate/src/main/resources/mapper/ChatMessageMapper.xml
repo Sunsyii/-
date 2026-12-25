@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.just.studymate.mapper.ChatMessageMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into chat_message
+            (session_id, role, content, sources, knowledge_points, model, confidence, refused, query_analysis, create_time)
+        values
+            (#{sessionId}, #{role}, #{content}, #{sources}, #{knowledgePoints}, #{model},
+             #{confidence}, #{refused}, #{queryAnalysis}, #{createTime})
+    </insert>
+
+    <select id="listBySessionAsc" resultType="com.just.studymate.pojo.entity.ChatMessage">
+        select * from chat_message where session_id = #{sessionId} order by id asc
+    </select>
+
+    <select id="listRecent" resultType="com.just.studymate.pojo.entity.ChatMessage">
+        select * from chat_message where session_id = #{sessionId} order by id desc limit #{limit}
+    </select>
+
+    <delete id="deleteBySession">
+        delete from chat_message where session_id = #{sessionId}
+    </delete>
+
+</mapper>

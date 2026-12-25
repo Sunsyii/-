@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.just.studymate.mapper.ChatSessionMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into chat_session (user_id, title, create_time, update_time)
+        values (#{userId}, #{title}, #{createTime}, #{updateTime})
+    </insert>
+
+    <select id="getById" resultType="com.just.studymate.pojo.entity.ChatSession">
+        select * from chat_session where id = #{id}
+    </select>
+
+    <select id="selectPage" resultType="com.just.studymate.pojo.vo.SessionVO">
+        select s.id as sessionId,
+               s.title,
+               (select count(*) from chat_message m where m.session_id = s.id) as messageCount,
+               s.create_time as createTime,
+               s.update_time as updateTime
+        from chat_session s
+        where s.user_id = #{userId}
+        order by s.update_time desc
+    </select>
+
+    <update id="updateTitle">
+        update chat_session set title = #{title}, update_time = now() where id = #{id}
+    </update>
+
+    <update id="touch">
+        update chat_session set update_time = now() where id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        delete from chat_session where id = #{id}
+    </delete>
+
+</mapper>

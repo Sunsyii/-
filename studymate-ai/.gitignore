@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.tmp/
+data/
+*.log
+
+# 密钥不进仓库
+.env

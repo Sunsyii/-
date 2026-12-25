@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.just.studymate.mapper.AnalyticsMapper">
+
+    <select id="countUserMessages" resultType="long">
+        select count(*) from chat_message m
+        join chat_session s on m.session_id = s.id
+        where s.user_id = #{userId} and m.role = 'user'
+    </select>
+
+    <select id="countSessions" resultType="long">
+        select count(*) from chat_session where user_id = #{userId}
+    </select>
+
+    <select id="countReadyDocs" resultType="long">
+        select count(*) from doc
+        where status = 'READY' and (is_shared = 1 or user_id = #{userId})
+    </select>
+
+    <select id="sumExerciseItems" resultType="long">
+        select ifnull(sum(item_count), 0) from generate_record
+        where user_id = #{userId} and type = 'exercise'
+    </select>
+
+    <select id="countActiveDays" resultType="long">
+        select count(distinct date(create_time)) from study_record where user_id = #{userId}
+    </select>
+
+    <select id="selectFirstUseDate" resultType="java.time.LocalDate">
+        select min(date(create_time)) from study_record where user_id = #{userId}
+    </select>
+
+    <select id="selectTrend" resultType="com.just.studymate.pojo.vo.TrendVO$TrendItemVO">
+        select date(create_time) as date, count(*) as questionCount
+        from study_record
+        where user_id = #{userId} and record_type in ('question', 'doc_qa') and date(create_time) >= #{startDate}
+        group by date(create_time)
+    </select>
+
+    <select id="selectTopKnowledge" resultType="com.just.studymate.pojo.vo.KnowledgePointStatVO">
+        select name, count(*) as count
+        from knowledge_point
+        where user_id = #{userId}
+        group by name
+        order by count(*) desc
+        limit #{top}
+    </select>
+
+    <select id="selectWeakPoints" resultType="com.just.studymate.pojo.vo.WeakPointVO">
+        select gr.knowledge_point as name,
+               count(*) as totalCount,
+               ifnull(sum(f.is_mastered), 0) as masteredCount
+        from exercise_feedback f
+        join generate_record gr on f.record_id = gr.id
+        where f.user_id = #{userId} and gr.type = 'exercise'
+        group by gr.knowledge_point
+        order by ifnull(sum(f.is_mastered), 0) / count(*) asc
+        limit 10
+    </select>
+
+</mapper>
